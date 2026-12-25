@@ -1,0 +1,37 @@
+# Builds on every push; a tag such as v1.0.0 also makes a release with the zip.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --check
+      - run: cargo clippy --release -- -D warnings
+      - run: cargo build --release --locked
+      - name: Pack
+        shell: bash
+        run: |
+          mkdir SnipFix
+          cp target/release/SnipFix.exe install.ps1 autosave.ps1 README.md LICENSE SnipFix/
+          7z a SnipFix.zip SnipFix
+          sha256sum SnipFix.zip | tee SnipFix.zip.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SnipFix
+          path: SnipFix.zip
+      - name: Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" SnipFix.zip SnipFix.zip.sha256 --notes "Unpack SnipFix.zip and run install.ps1. The program is not code-signed, so Windows may warn about it."
+        env:
+          GH_TOKEN: ${{ github.token }}
