@@ -1,0 +1,17 @@
+[package]
+name = "SnipFix"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "Frees the clipboard when the Windows Snipping Tool hangs on it"
+repository = "https://github.com/Nanda070/snip-fix"
+publish = false
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+[lints.rust]
+non_snake_case = "allow"
